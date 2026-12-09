@@ -431,7 +431,7 @@ $("#bInstall").onclick=()=>{ac();SFX.tap();const st="text-align:right;margin:6px
    <li>גוללים ובוחרים «הוספה למסך הבית» ואז «הוספה».</li></ol>
    <div class="col">${deferred?`<button class="big" data-act="go">התקנה עכשיו</button>`:""}<button class="small" data-act="ok">סגירה</button></div>`,
    async a=>{closeOv();if(a==="go"&&deferred){deferred.prompt();await deferred.userChoice;deferred=null}})};
-if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>r.update()).catch(()=>{});let swR=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(swR)return;swR=true;if(!G||!G.running)location.reload()});
 
 /* debug: ?debug=N shows zones and sample placements for level N */
 const dbg=new URLSearchParams(location.search).get("debug");
