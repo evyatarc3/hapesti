@@ -1,4 +1,4 @@
-const V="hapesti-v6";
+const V="hapesti-v7";
 const CH=["aviya","matan","yosh","sabag","tal","osh","evyatar","yuda","roi","galosh","aviya2","yossi","eliana"];
 const A=["./","index.html","manifest.webmanifest","img/icon-192.png","img/icon-512.png",
  ...Array.from({length:13},(_,i)=>i+1).flatMap(i=>[`img/s${i}.jpg`,`img/t${i}.jpg`]),
