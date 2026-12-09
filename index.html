@@ -98,7 +98,15 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 #toast{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:#fff;color:var(--navy);font-weight:900;
   padding:10px 20px;border-radius:999px;border:3px solid var(--navy);box-shadow:0 4px 0 var(--navy);font-size:18px;
   z-index:6;opacity:0;transition:opacity .25s, top .25s;pointer-events:none;white-space:nowrap;max-width:92%}
-#hintMsg{position:absolute;top:70px;left:50%;transform:translateX(-50%);width:min(88%,460px);background:#fff;color:var(--navy);font-weight:800;
+#who{position:absolute;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 70px);inset-inline-end:10px;display:none;align-items:center;gap:6px;background:#fff;border:3px solid var(--navy);border-radius:16px;
+  padding:4px 10px 4px 4px;box-shadow:0 3px 0 var(--navy);z-index:5;font-weight:900;color:var(--navy);font-size:16px;pointer-events:none}
+#who img{height:52px;width:auto}#who span{display:flex;flex-direction:column;line-height:1.1}#who small{font-size:11px;font-weight:700;opacity:.75}
+#who.pop{animation:whopop .5s}@keyframes whopop{0%{transform:scale(.6)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+.card.rnd .pic{position:relative;background:linear-gradient(135deg,#ffd54a,#ff8a65)}
+.card.rnd .pic img{position:absolute;bottom:0;height:78%;width:auto;max-width:none}
+.card.rnd .f0{inset-inline-start:4%;transform:rotate(-8deg)}.card.rnd .f1{left:50%;translate:-50% 0;height:88%!important;z-index:1}.card.rnd .f2{inset-inline-end:4%;transform:rotate(8deg)}
+.card.rnd .dice{position:absolute;top:6px;inset-inline-start:8px;font-size:34px;z-index:2}
+#hintMsg{position:absolute;top:84px;left:50%;transform:translateX(-50%);width:min(88%,460px);background:#fff;color:var(--navy);font-weight:800;
   padding:12px 16px;border-radius:18px;border:3px solid var(--navy);box-shadow:0 4px 0 var(--navy);font-size:18px;line-height:1.35;text-align:center;
   z-index:6;opacity:0;transition:opacity .25s;pointer-events:none}
 #hintMsg.on{opacity:1;pointer-events:auto}
@@ -171,7 +179,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
   </div>
   <div id="vp">
     <div id="world"><img class="scene" id="scene" alt=""><img id="av" src="" alt=""></div>
-    <div id="toast"></div><div id="hintMsg"></div>
+    <div id="toast"></div><div id="hintMsg"></div><div id="who"></div>
     <div class="fab r"><button class="fb y" id="bHint">💡 רמז</button></div>
     <div class="fab l">
       <button class="fb" id="bFit" aria-label="התאמה למסך">⤢</button>
@@ -206,7 +214,9 @@ const CHARS=[
 // shared leaderboard (Supabase REST). Leave url empty to keep scores on the device only.
 const LB={url:"https://mopbpvladinvzeoadwwe.supabase.co",key:"sb_publishable_AG1QSA2jnMexLNXfHPTIUA_Js0sH1RH",table:"hapesti_scores"};
 let CH=CHARS[0],POSES=CH.poses;
-function setChar(id){CH=CHARS.find(c=>c.id===id)||CHARS[0];POSES=CH.poses;POSES.forEach(p=>{const i=new Image();i.src=p[0]});save.char=CH.id;persist()}
+const RND={id:"random",name:"מצב הפתעה",tag:"",h:[],poses:[]};let MODE_R=false;
+function setChar(id){if(id==="random"){CH=RND;MODE_R=true;POSES=CHARS[0].poses;CHARS.forEach(c=>c.poses.forEach(p=>{const i=new Image();i.src=p[0]}))}
+  else{MODE_R=false;CH=CHARS.find(c=>c.id===id)||CHARS[0];POSES=CH.poses;POSES.forEach(p=>{const i=new Image();i.src=p[0]})}save.char=CH.id;persist()}
 // zones: p = polygon of allowed FOOT positions (1600x1200 space); c = [y1,h1,y2,h2] height calibration by depth
 const LEVELS=[
  {id:1,name:"שוק מחנה יהודה",area:"ירושלים",zones:[{d:"בכיכר המרכזית של השוק, בין הנגנים לדוכני המאפים",p:[[420,560],[1180,560],[1240,760],[1180,960],[640,960],[380,900],[330,700]],c:[560,85,960,108]},{d:"בסמטה משמאל, ליד בית הקפה",p:[[120,160],[300,160],[400,520],[250,560],[130,330]],c:[160,62,560,82]},{d:"למטה בפינה השמאלית, ליד דוכני התבלינים",p:[[80,1020],[420,1020],[420,1180],[80,1180]],c:[1020,112,1180,122]},{d:"ליד השמשייה הצבעונית בצד ימין של השוק",p:[[980,440],[1180,440],[1200,560],[960,560]],c:[440,78,560,85]}]},
@@ -270,7 +280,7 @@ function starsFor(sc){return sc>=2100?3:sc>=1200?2:1}
 function starHTML(n){return [0,1,2].map(i=>`<i class="${i<n?"y":""}">★</i>`).join("")}
 
 /* ===================== level select ===================== */
-function renderLevels(){$("#lvTitle").textContent="איפה "+CH.name+"?";const g=$("#grid");g.innerHTML="";let tot=0;
+function renderLevels(){$("#lvTitle").textContent=MODE_R?"מצב הפתעה 🎲":"איפה "+CH.name+"?";const g=$("#grid");g.innerHTML="";let tot=0;
   LEVELS.forEach(L=>{const lock=false,k=CH.id+":"+L.id,b=save.best[k]||0;tot+=b;
     const c=document.createElement("button");c.className="card"+(lock?" lock":"");
     c.innerHTML=`<img src="img/t${L.id}.jpg" alt=""><span class="n">${L.id}</span><div class="info"><b>${L.name}</b><small>${L.area}${b?" · שיא "+b:""}</small><div class="stars">${starHTML(save.stars[k]||0)}</div></div>`;
@@ -327,14 +337,16 @@ function place(L,scale){ // random foot point inside a zone; returns sprite rect
 function drawAv(){const s=G.spot;av.src=s.src;av.style.left=(s.x-s.w/2)+"px";av.style.top=(s.y-s.h)+"px";av.style.width=s.w+"px";av.style.height=s.h+"px";
   av.style.setProperty("--flip",s.flip?"scaleX(-1)":"scaleX(1)");av.style.transform="var(--flip)";av.classList.remove("found")}
 function startLevel(id){const L=LEVELS.find(l=>l.id===id);
-  G={L,round:0,score:0,misses:0,hints:0,time:0,roundStart:0,rMiss:0,rHint:0,running:false,last:null,spot:null,rows:[]};
+  G={L,round:0,score:0,misses:0,hints:0,time:0,roundStart:0,rMiss:0,rHint:0,running:false,last:null,spot:null,rows:[],rand:MODE_R,nR:MODE_R?5:ROUNDS,who:null};$("#who").style.display="none";
   $("#lvName").textContent=L.name;$("#scene").src=`img/s${id}.jpg`;show("play");
   requestAnimationFrame(()=>{fit();newRound(true)})}
-function newRound(first){clearHints();G.spot=place(G.L,ROUND_SCALE[G.round]);G.last={x:G.spot.x,y:G.spot.y};drawAv();
+function pickWho(){if(!G.bag||!G.bag.length){G.bag=[...CHARS].sort(()=>Math.random()-.5);if(G.who&&G.bag.length>1&&G.bag[0].id===G.who.id)G.bag.push(G.bag.shift())}const c=G.bag.shift();G.who=c;POSES=c.poses;
+  const w=$("#who");w.innerHTML=`<img src="${c.poses[0][0]}" alt=""><span><small>מחפשים את</small>${esc(c.name)}</span>`;w.style.display="flex";w.classList.remove("pop");void w.offsetWidth;w.classList.add("pop")}
+function newRound(first){clearHints();if(G.rand)pickWho();G.spot=place(G.L,ROUND_SCALE[Math.min(2,G.round)]*(G.round>2?1-.08*(G.round-2):1));G.last={x:G.spot.x,y:G.spot.y};drawAv();
   G.rMiss=0;G.rHint=0;G.rTime=0;G.running=true;G.tick=performance.now();hud();
-  if(!first){SFX.run();fit();toast("נעלמו שוב! חפשו מחדש 🏃")}else toast("איפה "+CH.name+"? הקישו כשתמצאו")}
+  if(G.rand){if(!first){SFX.run();fit()}toast("עכשיו מחפשים את "+G.who.name+"!")}else if(!first){SFX.run();fit();toast("נעלמו שוב! חפשו מחדש 🏃")}else toast("איפה "+CH.name+"? הקישו כשתמצאו")}
 function hud(){$("#tm").textContent=fmt(G.time);$("#sc").textContent=G.score;
-  $("#dots").innerHTML=Array.from({length:ROUNDS},(_,i)=>`<i class="${i<G.round?"done":i===G.round?"cur":""}"></i>`).join("")}
+  $("#dots").innerHTML=Array.from({length:G.nR},(_,i)=>`<i class="${i<G.round?"done":i===G.round?"cur":""}"></i>`).join("")}
 setInterval(()=>{if(!G||!G.running||document.hidden){if(G)G.tick=performance.now();return}
   const n=performance.now(),d=(n-G.tick)/1000;G.tick=n;G.time+=d;G.rTime+=d;$("#tm").textContent=fmt(G.time)},250);
 function roundScore(){return Math.max(50,Math.round(1000-8*G.rTime-120*G.rMiss-200*G.rHint))}
@@ -343,11 +355,11 @@ function onTap(cx,cy){if(!G||!G.running)return;ac();const[wx,wy]=toWorld(cx,cy),
   else{G.rMiss++;G.misses++;SFX.miss();if(navigator.vibrate)navigator.vibrate(60);
     const m=document.createElement("div");m.className="miss";m.textContent="✗";m.style.left=wx+"px";m.style.top=wy+"px";m.style.fontSize=(46/k)+"px";
     world.appendChild(m);setTimeout(()=>m.remove(),720);toast("לא שם! ‎−120","bad")}}
-function found(){G.running=false;clearHints();const pts=roundScore();G.score+=pts;G.rows.push({t:G.rTime,pts});SFX.found();if(navigator.vibrate)navigator.vibrate([40,40,90]);
+function found(){G.running=false;clearHints();const pts=Math.round(roundScore()*(G.rand?1.5:1));G.score+=pts;G.rows.push({t:G.rTime,pts});SFX.found();if(navigator.vibrate)navigator.vibrate([40,40,90]);
   av.classList.add("found");const s=G.spot;flyTo(s.x,s.y-s.h/2,Math.max(k,Math.min(2.6,vsize()[1]*.38/s.h)));
   toast("מצאתם! ‎+"+pts,"good");G.round++;hud();
-  setTimeout(()=>{if(!G)return;if(G.round>=ROUNDS)finish();else newRound(false)},1900)}
-function finish(){const id=G.L.id,kk=CH.id+":"+id,sc=G.score,st=starsFor(sc),prev=save.best[kk]||0,rec=sc>prev;
+  setTimeout(()=>{if(!G)return;if(G.round>=G.nR)finish();else newRound(false)},1900)}
+function finish(){const id=G.L.id,kk=CH.id+":"+id,sc=G.score,st=starsFor(G.rand?Math.round(sc*3/7.5):sc),prev=save.best[kk]||0,rec=sc>prev;
   if(rec){save.best[kk]=sc}save.stars[kk]=Math.max(save.stars[kk]||0,st);persist();SFX.win();lbSubmit(id,sc,G.time);
   for(let i=0;i<st;i++)setTimeout(()=>SFX.star(i),900+i*250);
   const ix=LEVELS.findIndex(l=>l.id===id),last=ix===LEVELS.length-1;
@@ -364,7 +376,7 @@ function finish(){const id=G.L.id,kk=CH.id+":"+id,sc=G.score,st=starsFor(sc),pre
 let hintT;function hintMsg(t){const m=$("#hintMsg");m.innerHTML="<b>💡 רמז ‎−200</b>"+esc(t);m.className="on";clearTimeout(hintT);hintT=setTimeout(()=>m.className="",6500);m.onclick=()=>m.className=""}
 function clearHints(){world.querySelectorAll(".ring").forEach(r=>r.remove());const m=document.getElementById("hintMsg");if(m)m.className=""}
 $("#bHint").onclick=()=>{if(!G||!G.running)return;ac();G.rHint++;G.hints++;SFX.hint();clearHints();
-  const tx=G.spot.d&&G.rHint===1;if(tx){const hs=CH.h||[];const t=(hs.length?hs[Math.floor(Math.random()*hs.length)]:CH.name+" {d}").replace("{d}",G.spot.d);hintMsg(t);return}
+  const tx=G.spot.d&&G.rHint===1;if(tx){const HC=G.who||CH,hs=HC.h||[];const t=(hs.length?hs[Math.floor(Math.random()*hs.length)]:HC.name+" {d}").replace("{d}",G.spot.d);hintMsg(t);return}
   const R=[300,190,110][Math.min(2,G.rHint-(G.spot.d?2:1))],s=G.spot,a=Math.random()*6.283,d=Math.random()*R*.6;
   const cx=s.x+Math.cos(a)*d,cy=s.y-s.h/2+Math.sin(a)*d,r=document.createElement("div");r.className="ring";
   r.style.cssText=`left:${cx-R}px;top:${cy-R}px;width:${2*R}px;height:${2*R}px;border-width:${Math.max(6,5/k)}px`;world.appendChild(r);
@@ -379,7 +391,10 @@ $("#panel").addEventListener("click",e=>{const b=e.target.closest("[data-act]");
 
 /* nav + toggles */
 $("#bPlay").onclick=()=>{ac();SFX.tap();renderChars();show("chars")};
-function renderChars(){const g=$("#cgrid");g.innerHTML="";CHARS.forEach(c=>{let tot=0;LEVELS.forEach(L=>tot+=save.best[c.id+":"+L.id]||0);
+function renderChars(){const g=$("#cgrid");g.innerHTML="";{let tot=0;LEVELS.forEach(L=>tot+=save.best["random:"+L.id]||0);const fs=[...CHARS].sort(()=>Math.random()-.5).slice(0,3);
+  const b=document.createElement("button");b.className="card ch rnd";b.innerHTML=`<div class="pic"><span class="dice">🎲</span>${fs.map((c,i)=>`<img class="f${i}" src="${c.poses[0][0]}" alt="">`).join("")}</div><div class="info"><b>מצב הפתעה</b><small>כל סיבוב מישהו אחר · 5 סיבובים · ×1.5 נקודות${tot?" · ניקוד "+tot:""}</small></div>`;
+  b.onclick=()=>{ac();SFX.tap();setChar("random");const go=()=>{renderLevels();show("levels")};if(lbOn()&&!save.player)askName(go);else go()};g.appendChild(b)}
+CHARS.forEach(c=>{let tot=0;LEVELS.forEach(L=>tot+=save.best[c.id+":"+L.id]||0);
   const b=document.createElement("button");b.className="card ch";b.innerHTML=`<div class="pic"><img src="${c.poses[0][0]}" alt=""></div><div class="info"><b>${c.name}</b><small>${c.tag}${tot?" · ניקוד "+tot:""}</small></div>`;
   b.onclick=()=>{ac();SFX.tap();setChar(c.id);const go=()=>{renderLevels();show("levels")};if(lbOn()&&!save.player)askName(go);else go()};g.appendChild(b)})}
 
@@ -415,7 +430,7 @@ $("#bHow").onclick=()=>{ac();SFX.tap();overlay(`<h3>איך משחקים?</h3>
   <ul class="how"><li>בוחרים חבר, ובכל שלב הוא מסתתר בתוך הקהל. <b>שלוש פעמים</b>, כל פעם במקום אחר.</li>
   <li>צבטו כדי להגדיל, גררו כדי לזוז, והקישו עליה כשמצאתם.</li>
   <li>כל חבר מופיע בכמה תנוחות, אז חפשו לפי הבגדים והפרטים המזהים.</li>
-  <li>רמז ראשון אומר בערך איפה, ומהשני והלאה מופיע עיגול שהולך וקטן.</li><li>מהירות נותנת נקודות. טעות עולה 120, כל רמז עולה 200.</li></ul>
+  <li>🎲 במצב הפתעה מחפשים בכל סיבוב מישהו אחר, חמישה סיבובים, והנקודות שוות פי 1.5.</li><li>רמז ראשון אומר בערך איפה, ומהשני והלאה מופיע עיגול שהולך וקטן.</li><li>מהירות נותנת נקודות. טעות עולה 120, כל רמז עולה 200.</li></ul>
   <div class="col"><button class="big" data-act="ok">הבנתי</button></div>`,()=>closeOv())};
 function syncSnd(){["#bSnd1","#bSnd2"].forEach(s=>{$(s).textContent=save.snd?"🔊":"🔇"});$("#bMus").style.opacity=save.mus?1:.45}
 ["#bSnd1","#bSnd2"].forEach(s=>$(s).onclick=()=>{save.snd=!save.snd;persist();syncSnd();ac();SFX.tap()});
