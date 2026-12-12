@@ -106,6 +106,20 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .card.rnd .pic img{position:absolute;bottom:0;height:78%;width:auto;max-width:none}
 .card.rnd .f0{inset-inline-start:4%;transform:rotate(-8deg)}.card.rnd .f1{left:50%;translate:-50% 0;height:88%!important;z-index:1}.card.rnd .f2{inset-inline-end:4%;transform:rotate(8deg)}
 .card.rnd .dice{position:absolute;top:6px;inset-inline-start:8px;font-size:34px;z-index:2}
+.tg{display:flex;align-items:center;gap:10px;font-weight:800;margin:8px 0;font-size:17px;text-align:right;cursor:pointer}
+.tg input{width:22px;height:22px;accent-color:var(--navy);flex:none}
+.plist{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:30vh;overflow:auto;text-align:right;margin:8px 0}
+.plist label{display:flex;gap:6px;align-items:center;font-weight:700;background:#fff;border:2px solid var(--navy);border-radius:12px;padding:6px 8px;font-size:15px;cursor:pointer}
+.plist label.all{grid-column:1/-1;background:var(--yellow)}
+.plist input{width:18px;height:18px;accent-color:var(--navy);flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+.chip{font:inherit;font-size:14px;font-weight:700;border:2px solid var(--navy);background:#fff;border-radius:999px;padding:6px 10px;color:var(--navy);cursor:pointer}
+#pt{font:inherit;font-size:17px;width:100%;box-sizing:border-box;border:3px solid var(--navy);border-radius:12px;padding:8px 10px;resize:none;text-align:right}
+.inbox{display:flex;flex-direction:column;gap:8px;max-height:44vh;overflow:auto;margin:10px 0;text-align:right}
+.inbox .msg{background:#fff;border:2px solid var(--navy);border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;line-height:1.35}
+.inbox .msg.ping{background:#fff6d6}
+.inbox .msg small{opacity:.6;font-size:12px}
+p.ok{color:var(--green);font-weight:900}
 #hintMsg{position:absolute;top:84px;left:50%;transform:translateX(-50%);width:min(88%,460px);background:#fff;color:var(--navy);font-weight:800;
   padding:12px 16px;border-radius:18px;border:3px solid var(--navy);box-shadow:0 4px 0 var(--navy);font-size:18px;line-height:1.35;text-align:center;
   z-index:6;opacity:0;transition:opacity .25s;pointer-events:none}
@@ -146,6 +160,10 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
     <div class="row">
       <button class="small" id="bHow">איך משחקים?</button>
       <button class="small" id="bInstall">התקנה בטלפון ⬇</button>
+    </div>
+    <div class="row">
+      <button class="small" id="bPing">📣 פינג לחברים</button>
+      <button class="small" id="bNotif">🔔 התראות</button>
     </div>
   </div>
 </section>
@@ -405,7 +423,7 @@ async function lbReq(q,opt={}){const r=await fetch(LB.url+"/rest/v1/"+LB.table+q
 function askName(then){overlay(`<h3>איך קוראים לך?</h3><p>השם יופיע בטבלת השיאים, וכל מי שמשחק יראה אותו.</p>
   <input id="pn" maxlength="16" placeholder="שם או כינוי" style="font:inherit;font-size:20px;padding:10px 14px;border-radius:12px;border:3px solid var(--navy);width:100%;text-align:center" value="${esc(save.player||"")}">
   <div class="col"><button class="big" data-act="ok">שמירה</button><button class="small" data-act="skip">בלי טבלה</button></div>`,
-  a=>{const v=(document.getElementById("pn").value||"").trim().slice(0,16);closeOv();if(a==="ok"&&v){save.player=v;persist()}then&&then()})}
+  a=>{const v=(document.getElementById("pn").value||"").trim().slice(0,16);closeOv();if(a==="ok"&&v){if(v!==save.player)save.inSeen=0;save.player=v;persist();pushSync().catch(()=>{})}then&&then()})}
 async function lbSubmit(level,score,time){if(!lbOn()||!save.player)return;
   try{await lbReq("",{method:"POST",body:JSON.stringify({player:save.player,char_id:CH.id,level,score,secs:Math.round(time)})})}catch(e){}}
 async function lbShow(level){const box=document.getElementById("lbBox");if(!box||!lbOn())return;
@@ -421,6 +439,77 @@ async function lbBoard(){if(!lbOn()){overlay(`<h3>טבלת שיאים</h3><p>ה�
     const top=Object.entries(tot).sort((a,b)=>b[1]-a[1]).slice(0,10),el=document.getElementById("lbs");if(!el)return;
     el.outerHTML=top.length?`<div class="tbl">`+top.map((t,i)=>`<span>${i+1}. ${esc(t[0])}</span><span>${t[1]}</span>`).join("")+`</div>`:`<p>עוד אין שיאים. תהיו הראשונים!</p>`}
   catch(e){const el=document.getElementById("lbs");if(el)el.textContent="לא הצלחתי לטעון את הטבלה. בדקו את החיבור לאינטרנט."}}
+/* ===================== notifications & pings ===================== */
+const VAPID="BKnZobfM-IlyJ4TbBfMoBlpCJygd-Xtm3dbUm1jU1F_kgwIGRWxk6T7KOTlCyhCZjJcn5IGanPBFE4AvTgVNRZo",FN=LB.url+"/functions/v1/hapesti-notify";
+const PRESETS=["בואו לשחק חפש׳תי! 🔍","עקפתי אתכם. נראה אתכם 😎","מי מנצח אותי במצב הפתעה? 🎲","איפה כולם? משעמם לי לבד 🥲"];
+const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const pushOK=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+const sbH=()=>({apikey:LB.key,Authorization:"Bearer "+LB.key,"Content-Type":"application/json"});
+function b64u(t){const b=atob((t+"=".repeat((4-t.length%4)%4)).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(b,c=>c.charCodeAt(0))}
+async function rpc(fn,args){const r=await fetch(LB.url+"/rest/v1/rpc/"+fn,{method:"POST",headers:sbH(),body:JSON.stringify(args)});if(!r.ok)throw new Error(r.status)}
+async function pushSub(){if(!pushOK())return null;const r=await navigator.serviceWorker.ready;return r.pushManager.getSubscription()}
+async function pushSync(){if(!pushOK()||!save.player)return;const sb=await pushSub();if(!sb)return;const j=sb.toJSON();
+  await rpc("hapesti_push_upsert",{p_endpoint:j.endpoint,p_player:save.player,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_overtake:save.nOver!==false,p_pings:save.nPing!==false})}
+async function pushOn(){const perm=await Notification.requestPermission();if(perm!=="granted")return perm;
+  const r=await navigator.serviceWorker.ready;let sb=await r.pushManager.getSubscription();
+  if(!sb)sb=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});await pushSync();return "ok"}
+async function pushOff(){const sb=await pushSub();if(sb){try{await rpc("hapesti_push_remove",{p_endpoint:sb.endpoint})}catch(e){}await sb.unsubscribe()}}
+function note(t,then){overlay(`<p style="font-size:19px;font-weight:800">${t}</p><div class="col"><button class="big" data-act="ok">אישור</button></div>`,()=>{closeOv();then&&then()})}
+async function notifPanel(){if(!save.player){askName(notifPanel);return}
+  let sb=null;try{sb=await pushSub()}catch(e){}const perm="Notification" in window?Notification.permission:"x";let dev;
+  if(sb)dev=`<p class="ok">✓ התראות פעילות בטלפון הזה</p><button class="small" data-act="off">כיבוי ההתראות בטלפון הזה</button>`;
+  else if(isIOS&&!standalone)dev=`<p>באייפון, התראות עובדות רק כשהמשחק מותקן במסך הבית. מתקינים, פותחים את המשחק מהאייקון, וחוזרים לכאן.</p><button class="small" data-act="install">איך מתקינים?</button>`;
+  else if(!pushOK())dev=`<p>הדפדפן הזה לא תומך בהתראות. ההודעות יחכו לך כאן בכניסה הבאה למשחק.</p>`;
+  else if(perm==="denied")dev=`<p>ההתראות חסומות בדפדפן. אפשר לאשר אותן בהגדרות האתר ולחזור לכאן.</p>`;
+  else dev=`<button class="big" data-act="on">🔔 הפעלת התראות בטלפון</button>`;
+  overlay(`<h3>התראות</h3><p>נעדכן אותך כשמישהו עוקף אותך, וכשחברים שולחים לך פינג. מה שתפספס יחכה לך כאן בכניסה הבאה.</p>
+    <label class="tg"><input type="checkbox" id="nOver" ${save.nOver!==false?"checked":""}>כשמישהו עוקף אותי</label>
+    <label class="tg"><input type="checkbox" id="nPing" ${save.nPing!==false?"checked":""}>פינגים מחברים</label>
+    ${dev}<div class="col"><button class="small" data-act="close">סגירה</button></div>`,async a=>{
+    if(a==="close"){closeOv();return}
+    if(a==="install"){closeOv();$("#bInstall").click();return}
+    if(a==="on"){let r;try{r=await pushOn()}catch(e){r="err"}
+      if(r==="ok")note("🔔 ההתראות הופעלו! מעכשיו נעדכן אותך גם כשהמשחק סגור.");else if(r==="denied")note("ההתראות נחסמו. אפשר לאשר אותן בהגדרות של הדפדפן.");else if(r==="err")note("לא הצלחתי להפעיל התראות. נסו שוב בעוד רגע.");else notifPanel();return}
+    if(a==="off"){await pushOff();note("ההתראות כובו בטלפון הזה.",notifPanel)}});
+  ["nOver","nPing"].forEach(id=>{document.getElementById(id).onchange=e=>{save[id]=e.target.checked;persist();pushSync().catch(()=>{})}})}
+function ago(t){const m=Math.max(1,Math.round((Date.now()-new Date(t))/60000));return m<60?`לפני ${m} דק׳`:m<1440?`לפני ${Math.round(m/60)} שע׳`:`לפני ${Math.round(m/1440)} ימים`}
+let inboxBusy=false;
+async function inboxCheck(){if(inboxBusy||!lbOn()||!save.player||(G&&G.running)||$("#ov").classList.contains("on"))return;inboxBusy=true;
+  try{const last=save.inSeen||0;const r=await fetch(LB.url+"/rest/v1/hapesti_inbox?select=id,kind,from_player,message,created_at&to_player=eq."+encodeURIComponent(save.player)+"&id=gt."+last+"&order=id.desc&limit=15",{headers:sbH()});
+    let rows=await r.json();if(!Array.isArray(rows)||!rows.length)return;save.inSeen=Math.max(last,...rows.map(x=>x.id));persist();
+    rows=rows.filter(x=>x.kind==="ping"?save.nPing!==false:save.nOver!==false);if(!rows.length||(G&&G.running)||$("#ov").classList.contains("on"))return;
+    const pingers=[...new Set(rows.filter(x=>x.kind==="ping").map(x=>x.from_player))];
+    overlay(`<h3>מה קרה בזמן שלא היית</h3><div class="inbox">${rows.map(x=>`<div class="msg ${x.kind}"><b>${x.kind==="ping"?"📣 "+esc(x.from_player):"🏃 עקיפה"}</b><span>${esc(x.message)}</span><small>${ago(x.created_at)}</small></div>`).join("")}</div>
+      <div class="col"><button class="big" data-act="play">יאללה לשחק ▶</button>${pingers.length?`<button class="small" data-act="reply">📣 פינג בחזרה</button>`:""}<button class="small" data-act="close">סגירה</button></div>`,
+      a=>{closeOv();if(a==="play")$("#bPlay").click();if(a==="reply")pingPanel(pingers)})}
+  catch(e){}finally{inboxBusy=false}}
+async function pingPanel(pre=[]){if(!save.player){askName(()=>pingPanel(pre));return}
+  overlay(`<h3>📣 פינג לחברים</h3><p style="margin:4px 0">למי לשלוח?</p><div class="plist" id="pl"><span>טוען…</span></div>
+    <div class="chips">${PRESETS.map((t,i)=>`<button class="chip" data-act="p${i}">${t}</button>`).join("")}</div>
+    <textarea id="pt" maxlength="120" rows="2" placeholder="או כתבו הודעה משלכם"></textarea>
+    <div class="col"><button class="big" data-act="send" id="bSend">שליחה</button><button class="small" data-act="close">ביטול</button></div>`,async a=>{
+    if(a==="close"){closeOv();return}
+    if(a[0]==="p"&&a.length<4){const t=document.getElementById("pt");t.value=PRESETS[+a.slice(1)];return}
+    if(a!=="send")return;
+    const to=[...document.querySelectorAll("#pl input[data-n]:checked")].map(x=>x.dataset.n),text=(document.getElementById("pt").value||"").trim();
+    if(!to.length){note("בחרו לפחות חבר אחד 🙂",()=>pingPanel(pre));return}
+    if(!text){note("כתבו הודעה, או בחרו אחת מהמוכנות.",()=>pingPanel(to));return}
+    const btn=document.getElementById("bSend");btn.disabled=true;btn.textContent="שולח…";
+    try{const r=await fetch(FN,{method:"POST",headers:sbH(),body:JSON.stringify({action:"ping",from:save.player,to,text})});const j=await r.json().catch(()=>({}));
+      if(r.ok)note(`📣 נשלח ל${to.length===1?esc(to[0]):"־"+to.length+" חברים"}!`);
+      else if(r.status===403)note("כדי לשלוח פינג צריך קודם לסיים לפחות שלב אחד עם השם "+esc(save.player)+".");
+      else if(r.status===429)note("יותר מדי פינגים בבת אחת. נסו שוב בעוד כמה דקות.");
+      else note("השליחה לא הצליחה. נסו שוב.")}catch(e){note("אין חיבור לאינטרנט כרגע. נסו שוב.")}});
+  try{const rows=await lbReq("?select=player,created_at&order=created_at.desc&limit=1000");const names=[...new Set(rows.map(r=>r.player))].filter(n=>n!==save.player);
+    const el=document.getElementById("pl");if(!el)return;
+    if(!names.length){el.innerHTML="<span>עוד אין חברים בטבלה.</span>";return}
+    el.innerHTML=`<label class="all"><input type="checkbox" id="pAll">כולם</label>`+names.map(n=>`<label><input type="checkbox" data-n="${esc(n)}" ${pre.includes(n)?"checked":""}>${esc(n)}</label>`).join("");
+    document.getElementById("pAll").onchange=e=>el.querySelectorAll("input[data-n]").forEach(x=>x.checked=e.target.checked)}
+  catch(e){const el=document.getElementById("pl");if(el)el.innerHTML="<span>לא הצלחתי לטעון את רשימת החברים.</span>"}}
+$("#bNotif").onclick=()=>{ac();SFX.tap();notifPanel()};
+$("#bPing").onclick=()=>{ac();SFX.tap();pingPanel()};
+setTimeout(()=>{inboxCheck();pushSync().catch(()=>{})},1500);setInterval(inboxCheck,90000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(inboxCheck,600)});
 ["#bLb1","#bLb2"].forEach(s=>$(s).onclick=()=>{ac();SFX.tap();lbBoard()});
 document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{SFX.tap();show(b.dataset.go)});
 $("#bQuit").onclick=()=>{SFX.tap();if(!G)return;const was=G.running;G.running=false;
