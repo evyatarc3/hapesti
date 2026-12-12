@@ -106,6 +106,20 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .card.rnd .pic img{position:absolute;bottom:0;height:78%;width:auto;max-width:none}
 .card.rnd .f0{inset-inline-start:4%;transform:rotate(-8deg)}.card.rnd .f1{left:50%;translate:-50% 0;height:88%!important;z-index:1}.card.rnd .f2{inset-inline-end:4%;transform:rotate(8deg)}
 .card.rnd .dice{position:absolute;top:6px;inset-inline-start:8px;font-size:34px;z-index:2}
+#bell{position:fixed;top:calc(10px + env(safe-area-inset-top));inset-inline-end:12px;z-index:8;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;
+  background:#fff;color:var(--navy);border:3px solid var(--navy);box-shadow:0 3px 0 var(--navy);cursor:pointer;padding:0}
+#bell[hidden]{display:none}
+#bell svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#bell b{position:absolute;top:-7px;inset-inline-start:-7px;min-width:22px;height:22px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:var(--red);color:#fff;font:900 13px/22px system-ui,sans-serif;text-align:center}
+#bell b[hidden]{display:none}
+#bell.ring svg{animation:bellring .9s}@keyframes bellring{0%,100%{transform:rotate(0)}20%{transform:rotate(18deg)}40%{transform:rotate(-16deg)}60%{transform:rotate(10deg)}80%{transform:rotate(-6deg)}}
+#pop{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-140%);width:min(86%,440px);z-index:9;background:#fff;color:var(--navy);
+  border:3px solid var(--navy);border-radius:16px;box-shadow:0 4px 0 var(--navy);padding:10px 14px;font-weight:800;font-size:16px;line-height:1.35;transition:transform .35s;cursor:pointer;text-align:right}
+#pop:not(.on){pointer-events:none}#pop.on{transform:translate(-50%,0)}#pop small{display:block;font-weight:700;opacity:.65;font-size:12px}
+.rc{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 2px}.rc i{font-style:normal;font-size:13px;font-weight:800;border-radius:999px;padding:2px 8px;border:2px solid #c9cfdd;background:#f4f6fb}
+.rc i.s{border-color:var(--green);background:#e6f6ea;color:#1b6b35}.rc i.p{border-color:var(--blue);background:#eaf0ff;color:var(--blue)}
+p.lg{font-size:13px;opacity:.75;margin:4px 0}
+.inbox .msg.new{border-color:var(--red);box-shadow:0 0 0 2px var(--red)}
 .tg{display:flex;align-items:center;gap:10px;font-weight:800;margin:8px 0;font-size:17px;text-align:right;cursor:pointer}
 .tg input{width:22px;height:22px;accent-color:var(--navy);flex:none}
 .plist{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:30vh;overflow:auto;text-align:right;margin:8px 0}
@@ -207,6 +221,8 @@ p.ok{color:var(--green);font-weight:900}
   </div>
 </section>
 
+<button id="bell" aria-label="עדכונים" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg><b id="bellN" hidden></b></button>
+<div id="pop" role="status"></div>
 <div id="ov"><div class="panel" id="panel"></div></div>
 
 <script>
@@ -290,7 +306,7 @@ function musicOff(){clearInterval(musT);musT=null}
 
 /* ===================== helpers ===================== */
 const $=s=>document.querySelector(s);
-function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id));if(id==="play")musicOn();else musicOff()}
+function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id));renderBell();if(id!=="play"&&heldPop){const h=heldPop;heldPop=null;setTimeout(()=>pop(h,feedPanel),900)}if(id==="play")musicOn();else musicOff()}
 function inPoly(x,y,p){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[xi,yi]=p[i],[xj,yj]=p[j];
   if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
 function fmt(s){s=Math.floor(s);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
@@ -423,7 +439,7 @@ async function lbReq(q,opt={}){const r=await fetch(LB.url+"/rest/v1/"+LB.table+q
 function askName(then){overlay(`<h3>איך קוראים לך?</h3><p>השם יופיע בטבלת השיאים, וכל מי שמשחק יראה אותו.</p>
   <input id="pn" maxlength="16" placeholder="שם או כינוי" style="font:inherit;font-size:20px;padding:10px 14px;border-radius:12px;border:3px solid var(--navy);width:100%;text-align:center" value="${esc(save.player||"")}">
   <div class="col"><button class="big" data-act="ok">שמירה</button><button class="small" data-act="skip">בלי טבלה</button></div>`,
-  a=>{const v=(document.getElementById("pn").value||"").trim().slice(0,16);closeOv();if(a==="ok"&&v){if(v!==save.player)save.inSeen=0;save.player=v;persist();pushSync().catch(()=>{})}then&&then()})}
+  a=>{const v=(document.getElementById("pn").value||"").trim().slice(0,16);closeOv();if(a==="ok"&&v){if(v!==save.player){save.inSeen=0;feed=[];inboxCheck.done=false}save.player=v;persist();setTimeout(inboxCheck,300);pushSync().catch(()=>{})}then&&then()})}
 async function lbSubmit(level,score,time){if(!lbOn()||!save.player)return;
   try{await lbReq("",{method:"POST",body:JSON.stringify({player:save.player,char_id:CH.id,level,score,secs:Math.round(time)})})}catch(e){}}
 async function lbShow(level){const box=document.getElementById("lbBox");if(!box||!lbOn())return;
@@ -457,8 +473,8 @@ async function pushOff(){const sb=await pushSub();if(sb){try{await rpc("hapesti_
 function note(t,then){overlay(`<p style="font-size:19px;font-weight:800">${t}</p><div class="col"><button class="big" data-act="ok">אישור</button></div>`,()=>{closeOv();then&&then()})}
 async function notifPanel(){if(!save.player){askName(notifPanel);return}
   let sb=null;try{sb=await pushSub()}catch(e){}const perm="Notification" in window?Notification.permission:"x";let dev;
-  if(sb)dev=`<p class="ok">✓ התראות פעילות בטלפון הזה</p><button class="small" data-act="off">כיבוי ההתראות בטלפון הזה</button>`;
-  else if(isIOS&&!standalone)dev=`<p>באייפון, התראות עובדות רק כשהמשחק מותקן במסך הבית. מתקינים, פותחים את המשחק מהאייקון, וחוזרים לכאן.</p><button class="small" data-act="install">איך מתקינים?</button>`;
+  if(sb)dev=`<p class="ok">✓ התראות פעילות בטלפון הזה</p><div class="row"><button class="small" data-act="test">התראת ניסיון</button><button class="small" data-act="off">כיבוי בטלפון הזה</button></div>`;
+  else if(isIOS&&!standalone)dev=`<p>באייפון ההתראות עובדות רק כשהמשחק מותקן על מסך הבית: בספארי נוגעים בכפתור השיתוף, בוחרים "הוספה למסך הבית", פותחים את חפש׳תי מהאייקון, וחוזרים לכאן.</p><button class="small" data-act="install">הסבר עם תמונות</button>`;
   else if(!pushOK())dev=`<p>הדפדפן הזה לא תומך בהתראות. ההודעות יחכו לך כאן בכניסה הבאה למשחק.</p>`;
   else if(perm==="denied")dev=`<p>ההתראות חסומות בדפדפן. אפשר לאשר אותן בהגדרות האתר ולחזור לכאן.</p>`;
   else dev=`<button class="big" data-act="on">🔔 הפעלת התראות בטלפון</button>`;
@@ -470,19 +486,41 @@ async function notifPanel(){if(!save.player){askName(notifPanel);return}
     if(a==="install"){closeOv();$("#bInstall").click();return}
     if(a==="on"){let r;try{r=await pushOn()}catch(e){r="err"}
       if(r==="ok")note("🔔 ההתראות הופעלו! מעכשיו נעדכן אותך גם כשהמשחק סגור.");else if(r==="denied")note("ההתראות נחסמו. אפשר לאשר אותן בהגדרות של הדפדפן.");else if(r==="err")note("לא הצלחתי להפעיל התראות. נסו שוב בעוד רגע.");else notifPanel();return}
+    if(a==="test"){try{const r=await navigator.serviceWorker.ready;await r.showNotification("חפש׳תי",{body:"ככה ייראו ההתראות: עקיפות ופינגים מחברים 🔔",icon:"img/icon-192.png",badge:"img/icon-192.png",tag:"test",lang:"he",dir:"rtl"})}catch(e){note("לא הצלחתי להציג התראת ניסיון.")}return}
     if(a==="off"){await pushOff();note("ההתראות כובו בטלפון הזה.",notifPanel)}});
-  ["nOver","nPing"].forEach(id=>{document.getElementById(id).onchange=e=>{save[id]=e.target.checked;persist();pushSync().catch(()=>{})}})}
+  ["nOver","nPing"].forEach(id=>{document.getElementById(id).onchange=e=>{save[id]=e.target.checked;persist();renderBell();pushSync().catch(()=>{})}})}
 function ago(t){const m=Math.max(1,Math.round((Date.now()-new Date(t))/60000));return m<60?`לפני ${m} דק׳`:m<1440?`לפני ${Math.round(m/60)} שע׳`:`לפני ${Math.round(m/1440)} ימים`}
-let inboxBusy=false;
-async function inboxCheck(){if(inboxBusy||!lbOn()||!save.player||(G&&G.running)||$("#ov").classList.contains("on"))return;inboxBusy=true;
-  try{const last=save.inSeen||0;const r=await fetch(LB.url+"/rest/v1/hapesti_inbox?select=id,kind,from_player,message,created_at&to_player=eq."+encodeURIComponent(save.player)+"&id=gt."+last+"&order=id.desc&limit=15",{headers:sbH()});
-    let rows=await r.json();if(!Array.isArray(rows)||!rows.length)return;save.inSeen=Math.max(last,...rows.map(x=>x.id));persist();
-    rows=rows.filter(x=>x.kind==="ping"?save.nPing!==false:save.nOver!==false);if(!rows.length||(G&&G.running)||$("#ov").classList.contains("on"))return;
-    const pingers=[...new Set(rows.filter(x=>x.kind==="ping").map(x=>x.from_player))];
-    overlay(`<h3>מה קרה בזמן שלא היית</h3><div class="inbox">${rows.map(x=>`<div class="msg ${x.kind}"><b>${x.kind==="ping"?"📣 "+esc(x.from_player):"🏃 עקיפה"}</b><span>${esc(x.message)}</span><small>${ago(x.created_at)}</small></div>`).join("")}</div>
-      <div class="col"><button class="big" data-act="play">יאללה לשחק ▶</button>${pingers.length?`<button class="small" data-act="reply">📣 פינג בחזרה</button>`:""}<button class="small" data-act="close">סגירה</button></div>`,
-      a=>{closeOv();if(a==="play")$("#bPlay").click();if(a==="reply")pingPanel(pingers)})}
+var inboxBusy=false,feed=[];
+function want(x){return x.kind==="ping"?save.nPing!==false:save.nOver!==false}
+function unread(){return feed.filter(x=>x.id>(save.inSeen||0)&&want(x))}
+function renderBell(){const b=$("#bell"),n=unread().length;b.hidden=!save.player||!lbOn()||!$("#home").classList.contains("on");
+  const c=$("#bellN");c.hidden=!n;c.textContent=n>9?"9+":n;b.setAttribute("aria-label",n?`עדכונים, ${n} חדשים`:"עדכונים")}
+let popT;function pop(html,then){const p=$("#pop");p.innerHTML=html;p.classList.add("on");p.onclick=()=>{p.classList.remove("on");then&&then()};clearTimeout(popT);popT=setTimeout(()=>p.classList.remove("on"),5500)}
+var heldPop=null;
+async function inboxCheck(){if(inboxBusy||!lbOn()||!save.player||document.hidden)return;inboxBusy=true;
+  try{const r=await fetch(LB.url+"/rest/v1/hapesti_inbox?select=id,kind,from_player,message,created_at&to_player=eq."+encodeURIComponent(save.player)+"&order=id.desc&limit=30",{headers:sbH()});
+    const rows=await r.json();if(!Array.isArray(rows))return;const known=new Set(feed.map(x=>x.id)),first=!feed.length&&!inboxCheck.done;inboxCheck.done=true;
+    feed=rows;const fresh=rows.filter(x=>!known.has(x.id)&&x.id>(save.inSeen||0)&&want(x));renderBell();
+    if(!fresh.length)return;const b=$("#bell");b.classList.remove("ring");void b.offsetWidth;b.classList.add("ring");setTimeout(()=>b.classList.remove("ring"),1000);
+    const x=fresh[0],more=fresh.length>1?`<small>ועוד ${fresh.length-1} עדכונים · לחצו לפתיחה</small>`:"<small>לחצו לפתיחה</small>";
+    const html=first&&fresh.length>1?`🔔 יש לך ${fresh.length} עדכונים חדשים<small>לחצו לפתיחה</small>`:`${x.kind==="ping"?"📣 "+esc(x.from_player)+": ":"🏃 "}${esc(x.message)}${more}`;
+    if(G&&G.running)heldPop=html;else pop(html,feedPanel)}
   catch(e){}finally{inboxBusy=false}}
+function feedPanel(){const seen=save.inSeen||0,rows=feed.filter(want);if(feed.length){save.inSeen=Math.max(seen,...feed.map(x=>x.id));persist();rpc("hapesti_inbox_seen",{p_player:save.player,p_upto:save.inSeen}).catch(()=>{})}renderBell();$("#pop").classList.remove("on");
+  const pingers=[...new Set(rows.filter(x=>x.kind==="ping"&&x.id>seen).map(x=>x.from_player))];
+  overlay(`<h3>עדכונים</h3>${rows.length?`<div class="inbox">${rows.map(x=>`<div class="msg ${x.kind}${x.id>seen?" new":""}"><b>${x.kind==="ping"?"📣 "+esc(x.from_player):"🏃 עקיפה"}</b><span>${esc(x.message)}</span><small>${ago(x.created_at)}</small></div>`).join("")}</div>`:`<p>עוד אין עדכונים. כשמישהו יעקוף אותך או ישלח לך פינג, זה יופיע כאן.</p>`}
+    <div class="col">${pingers.length?`<button class="big" data-act="reply">📣 פינג בחזרה ל${pingers.length===1?esc(pingers[0]):"מי ששלח"}</button>`:`<button class="big" data-act="play">יאללה לשחק ▶</button>`}
+    <div class="row"><button class="small" data-act="ping">📣 פינג לחברים</button><button class="small" data-act="sent">📤 מי קיבל?</button></div><div class="row"><button class="small" data-act="set">🔔 הגדרות</button><button class="small" data-act="close">סגירה</button></div></div>`,
+    a=>{closeOv();if(a==="play")$("#bPlay").click();if(a==="reply")pingPanel(pingers);if(a==="ping")pingPanel();if(a==="set")notifPanel();if(a==="sent")sentPanel()})}
+async function sentPanel(){if(!save.player){askName(sentPanel);return}
+  overlay(`<h3>📤 פינגים ששלחתי</h3><p class="lg">✓✓ ראו בתוך המשחק · 📱 הגיע לטלפון · ⏳ עוד לא ראו</p><div class="inbox" id="sl"><span>טוען…</span></div><div class="col"><button class="big" data-act="ping">📣 פינג חדש</button><button class="small" data-act="close">סגירה</button></div>`,
+    a=>{closeOv();if(a==="ping")pingPanel()});
+  try{const r=await fetch(LB.url+"/rest/v1/hapesti_inbox?select=to_player,message,created_at,pushed,seen_at&kind=eq.ping&from_player=eq."+encodeURIComponent(save.player)+"&order=id.desc&limit=80",{headers:sbH()});
+    const rows=await r.json(),el=document.getElementById("sl");if(!el)return;if(!Array.isArray(rows)||!rows.length){el.innerHTML="<span>עוד לא שלחת פינגים.</span>";return}
+    const G2=[];rows.forEach(x=>{const k=x.message+"|"+x.created_at.slice(0,16);let g=G2.find(y=>y.k===k);if(!g){g={k,m:x.message,t:x.created_at,L:[]};G2.push(g)}g.L.push(x)});
+    el.innerHTML=G2.slice(0,15).map(g=>{const seen=g.L.filter(x=>x.seen_at).length;return `<div class="msg ping"><span>${esc(g.m)}</span><div class="rc">${g.L.map(x=>`<i class="${x.seen_at?"s":x.pushed?"p":"w"}">${x.seen_at?"✓✓":x.pushed?"📱":"⏳"} ${esc(x.to_player)}</i>`).join("")}</div><small>${ago(g.t)} · ראו ${seen} מתוך ${g.L.length}</small></div>`}).join("")}
+  catch(e){const el=document.getElementById("sl");if(el)el.innerHTML="<span>לא הצלחתי לטעון. בדקו את החיבור.</span>"}}
+$("#bell").onclick=()=>{ac();SFX.tap();feedPanel()};renderBell();
 async function pingPanel(pre=[]){if(!save.player){askName(()=>pingPanel(pre));return}
   overlay(`<h3>📣 פינג לחברים</h3><p style="margin:4px 0">למי לשלוח?</p><div class="plist" id="pl"><span>טוען…</span></div>
     <div class="chips">${PRESETS.map((t,i)=>`<button class="chip" data-act="p${i}">${t}</button>`).join("")}</div>
@@ -496,7 +534,8 @@ async function pingPanel(pre=[]){if(!save.player){askName(()=>pingPanel(pre));re
     if(!text){note("כתבו הודעה, או בחרו אחת מהמוכנות.",()=>pingPanel(to));return}
     const btn=document.getElementById("bSend");btn.disabled=true;btn.textContent="שולח…";
     try{const r=await fetch(FN,{method:"POST",headers:sbH(),body:JSON.stringify({action:"ping",from:save.player,to,text})});const j=await r.json().catch(()=>({}));
-      if(r.ok)note(`📣 נשלח ל${to.length===1?esc(to[0]):"־"+to.length+" חברים"}!`);
+      if(r.ok){const ph=j.phone||[],rest=(j.recipients||to).filter(n=>!ph.includes(n));
+        overlay(`<h3>📣 נשלח!</h3>${ph.length?`<p>📱 הגיע לטלפון של: <b>${ph.map(esc).join(", ")}</b></p>`:""}${rest.length?`<p>⏳ יראו את זה בכניסה הבאה למשחק: <b>${rest.map(esc).join(", ")}</b></p>`:""}<p class="lg">אפשר לראות מתי כל אחד ראה, ב"עדכונים" ← "מי קיבל?"</p><div class="col"><button class="big" data-act="ok">אישור</button><button class="small" data-act="sent">📤 מי קיבל?</button></div>`,a=>{closeOv();if(a==="sent")sentPanel()})}
       else if(r.status===403)note("כדי לשלוח פינג צריך קודם לסיים לפחות שלב אחד עם השם "+esc(save.player)+".");
       else if(r.status===429)note("יותר מדי פינגים בבת אחת. נסו שוב בעוד כמה דקות.");
       else note("השליחה לא הצליחה. נסו שוב.")}catch(e){note("אין חיבור לאינטרנט כרגע. נסו שוב.")}});
@@ -508,7 +547,8 @@ async function pingPanel(pre=[]){if(!save.player){askName(()=>pingPanel(pre));re
   catch(e){const el=document.getElementById("pl");if(el)el.innerHTML="<span>לא הצלחתי לטעון את רשימת החברים.</span>"}}
 $("#bNotif").onclick=()=>{ac();SFX.tap();notifPanel()};
 $("#bPing").onclick=()=>{ac();SFX.tap();pingPanel()};
-setTimeout(()=>{inboxCheck();pushSync().catch(()=>{})},1500);setInterval(inboxCheck,90000);
+setTimeout(async()=>{await inboxCheck();pushSync().catch(()=>{});if(location.hash==="#feed"){history.replaceState(null,"",location.pathname+location.search);if(!(G&&G.running))feedPanel()}},1200);
+if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.go==="feed"&&!(G&&G.running)){inboxCheck().then(feedPanel)}});setInterval(inboxCheck,30000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(inboxCheck,600)});
 ["#bLb1","#bLb2"].forEach(s=>$(s).onclick=()=>{ac();SFX.tap();lbBoard()});
 document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{SFX.tap();show(b.dataset.go)});
