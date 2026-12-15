@@ -374,9 +374,10 @@ function startLevel(id){const L=LEVELS.find(l=>l.id===id);
   G={L,round:0,score:0,misses:0,hints:0,time:0,roundStart:0,rMiss:0,rHint:0,running:false,last:null,spot:null,rows:[],rand:MODE_R,nR:MODE_R?5:ROUNDS,who:null};$("#who").style.display="none";
   $("#lvName").textContent=L.name;$("#scene").src=`img/s${id}.jpg`;show("play");
   requestAnimationFrame(()=>{fit();newRound(true)})}
-function pickWho(){if(!G.bag||!G.bag.length){G.bag=[...CHARS].sort(()=>Math.random()-.5);if(G.who&&G.bag.length>1&&G.bag[0].id===G.who.id)G.bag.push(G.bag.shift())}const c=G.bag.shift();G.who=c;POSES=c.poses;
+function pickWho(){if(!G.bag||!G.bag.length){G.bag=[...CHARS].sort(()=>Math.random()-.5);if(G.who&&G.bag.length>1&&G.bag[0].id===G.who.id)G.bag.push(G.bag.shift())}const c=G.bag.shift();G.who=c;POSES=c.poses;showWho(c)}
+function showWho(c){
   const w=$("#who");w.innerHTML=`<img src="${c.poses[0][0]}" alt=""><span><small>מחפשים את</small>${esc(c.name)}</span>`;w.style.display="flex";w.classList.remove("pop");void w.offsetWidth;w.classList.add("pop")}
-function newRound(first){clearHints();if(G.rand)pickWho();G.spot=place(G.L,ROUND_SCALE[Math.min(2,G.round)]*(G.round>2?1-.08*(G.round-2):1));G.last={x:G.spot.x,y:G.spot.y};drawAv();
+function newRound(first){clearHints();if(G.rand)pickWho();else if(first)showWho(CH);G.spot=place(G.L,ROUND_SCALE[Math.min(2,G.round)]*(G.round>2?1-.08*(G.round-2):1));G.last={x:G.spot.x,y:G.spot.y};drawAv();
   G.rMiss=0;G.rHint=0;G.rTime=0;G.running=true;G.tick=performance.now();hud();
   if(G.rand){if(!first){SFX.run();fit()}toast("עכשיו מחפשים את "+G.who.name+"!")}else if(!first){SFX.run();fit();toast("נעלמו שוב! חפשו מחדש 🏃")}else toast("איפה "+CH.name+"? הקישו כשתמצאו")}
 function hud(){$("#tm").textContent=fmt(G.time);$("#sc").textContent=G.score;
