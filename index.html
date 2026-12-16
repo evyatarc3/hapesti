@@ -154,6 +154,7 @@ p.ok{color:var(--green);font-weight:900}
 .bigstars i{font-style:normal;display:inline-block}.bigstars i.y{color:#f5b301;animation:starin .5s both}
 .bigstars i:nth-child(2){animation-delay:.25s}.bigstars i:nth-child(3){animation-delay:.5s}
 @keyframes starin{0%{transform:scale(0) rotate(-90deg)}70%{transform:scale(1.3)}100%{transform:scale(1)}}
+.rec.gold{font-weight:900;color:#b8860b;font-size:19px}
 .score{font-size:44px;font-weight:900;color:var(--navy);font-variant-numeric:tabular-nums;line-height:1.1}
 .tbl{display:grid;grid-template-columns:1fr auto;gap:4px 14px;text-align:start;margin:10px auto;max-width:260px;font-weight:700;color:var(--navy)}
 .tbl span:nth-child(even){text-align:end;font-variant-numeric:tabular-nums}
@@ -395,17 +396,17 @@ function found(){G.running=false;clearHints();const pts=Math.round(roundScore()*
   toast("מצאתם! ‎+"+pts,"good");G.round++;hud();
   setTimeout(()=>{if(!G)return;if(G.round>=G.nR)finish();else newRound(false)},1900)}
 function finish(){const id=G.L.id,kk=CH.id+":"+id,sc=G.score,st=starsFor(G.rand?Math.round(sc*3/7.5):sc),prev=save.best[kk]||0,rec=sc>prev;
-  if(rec){save.best[kk]=sc}save.stars[kk]=Math.max(save.stars[kk]||0,st);persist();SFX.win();lbSubmit(id,sc,G.time);
+  if(rec){save.best[kk]=sc}save.stars[kk]=Math.max(save.stars[kk]||0,st);persist();SFX.win();const lbP=lbFinish(id,sc,G.time,prev);
   for(let i=0;i<st;i++)setTimeout(()=>SFX.star(i),900+i*250);
   const ix=LEVELS.findIndex(l=>l.id===id),last=ix===LEVELS.length-1;
   overlay(`<h3>${last?"מצאתם בכל הארץ!":"כל הכבוד!"}</h3><p>${G.L.name}</p>
    <div class="bigstars">${starHTML(st)}</div><div class="score">${sc}</div>
-   <p>${rec?"🏆 שיא חדש!":"השיא שלכם: "+prev}</p>
+   <p id="recMsg" class="rec">${rec?(prev?"🏆 שיא אישי חדש! (הקודם: "+prev+")":"🏆 שיא אישי ראשון!"):"השיא האישי שלך: "+prev}</p>
    <div class="tbl"><span>זמן כולל</span><span>${fmt(G.time)}</span><span>טעויות</span><span>${G.misses}</span><span>רמזים</span><span>${G.hints}</span></div>
    <div id="lbBox"></div>
    <div class="col">${last?"":`<button class="big" data-act="next">לשלב הבא ◀</button>`}
    <div class="row"><button class="small" data-act="again">שוב</button><button class="small" data-act="levels">כל השלבים</button></div></div>`,
-   a=>{closeOv();if(a==="next")startLevel(LEVELS[ix+1].id);else if(a==="again")startLevel(id);else{G=null;renderLevels();show("levels")}});lbShow(id)}
+   a=>{closeOv();if(a==="next")startLevel(LEVELS[ix+1].id);else if(a==="again")startLevel(id);else{G=null;renderLevels();show("levels")}});lbP.catch(()=>{})}
 
 /* hints */
 let hintT;function hintMsg(t){const m=$("#hintMsg");m.innerHTML="<b>💡 רמז ‎−200</b>"+esc(t);m.className="on";clearTimeout(hintT);hintT=setTimeout(()=>m.className="",6500);m.onclick=()=>m.className=""}
@@ -443,15 +444,32 @@ function askName(then){overlay(`<h3>איך קוראים לך?</h3><p>השם יו
   a=>{const v=(document.getElementById("pn").value||"").trim().slice(0,16);closeOv();if(a==="ok"&&v){if(v!==save.player){save.inSeen=0;feed=[];inboxCheck.done=false}save.player=v;persist();setTimeout(inboxCheck,300);pushSync().catch(()=>{})}then&&then()})}
 async function lbSubmit(level,score,time){if(!lbOn()||!save.player)return;
   try{await lbReq("",{method:"POST",body:JSON.stringify({player:save.player,char_id:CH.id,level,score,secs:Math.round(time)})})}catch(e){}}
-async function lbShow(level){const box=document.getElementById("lbBox");if(!box||!lbOn())return;
-  try{await new Promise(r=>setTimeout(r,700));const rows=await lbReq(`?select=player,score&level=eq.${level}&char_id=eq.${encodeURIComponent(CH.id)}&order=score.desc&limit=5`);
-    if(document.getElementById("lbBox")!==box||!rows.length)return;
-    box.innerHTML=`<p style="margin-top:12px"><b>המובילים בשלב הזה</b></p><div class="tbl">`+rows.map((r,i)=>`<span>${i+1}. ${esc(r.player)}</span><span>${r.score}</span>`).join("")+`</div>`}catch(e){}}
+// end of level: read the stage's scores BEFORE submitting, decide personal vs everyone's record, submit, then show top 5 (one line per player)
+function bestPer(rows){const m={};rows.forEach(r=>{if(!(r.player in m)||r.score>m[r.player].score)m[r.player]=r});return Object.values(m).sort((x,y)=>y.score-x.score)}
+async function lbFinish(level,sc,time,prevLocal){const charId=CH.id,me=save.player;
+  if(!lbOn()||!me)return;
+  let before=[];try{before=await lbReq(`?select=player,score&level=eq.${level}&char_id=eq.${encodeURIComponent(charId)}&order=score.desc&limit=1000`)}catch(e){}
+  try{await lbReq("",{method:"POST",body:JSON.stringify({player:me,char_id:charId,level,score:sc,secs:Math.round(time)})})}catch(e){}
+  const others=before.filter(r=>r.player!==me),top=others[0];
+  const myPrev=Math.max(prevLocal||0,...before.filter(r=>r.player===me).map(r=>r.score),0);
+  const el=document.getElementById("recMsg");
+  if(el){let t;
+    if(sc>myPrev&&(!top||sc>top.score))t=top?`🥇 שברת את השיאים של כולם!<br><small>השיא הקודם: ${esc(top.player)} עם ${top.score}</small>`:`🥇 שיא של כולם! אף אחד עוד לא הגיע לכאן`;
+    else if(sc>myPrev)t=(myPrev?`🏆 שיא אישי חדש! (הקודם שלך: ${myPrev})`:`🏆 שיא אישי ראשון!`)+(top?`<br><small>השיא של כולם: ${esc(top.player)} עם ${top.score}</small>`:"");
+    else if(!top||myPrev>=top.score)t=`השיא האישי שלך: ${myPrev}<br><small>👑 השיא של כולם בשלב הזה עדיין שלך</small>`;
+    else t=`השיא האישי שלך: ${myPrev}<br><small>השיא של כולם: ${esc(top.player)} עם ${top.score}</small>`;
+    el.innerHTML=t;el.classList.toggle("gold",t.startsWith("🥇"))}
+  const box=document.getElementById("lbBox");if(!box)return;
+  let rows=bestPer(before.concat([{player:me,score:sc}]));
+  try{const fresh=await lbReq(`?select=player,score&level=eq.${level}&char_id=eq.${encodeURIComponent(charId)}&order=score.desc&limit=1000`);if(fresh.length)rows=bestPer(fresh.concat([{player:me,score:sc}]))}catch(e){}
+  if(document.getElementById("lbBox")!==box||!rows.length)return;
+  const rank=rows.findIndex(r=>r.player===me)+1,show5=rows.slice(0,5);
+  box.innerHTML=`<p style="margin-top:12px"><b>המובילים בשלב הזה</b></p><div class="tbl">`+show5.map((r,i)=>{const b=r.player===me?' style="font-weight:900;color:var(--navy)"':"";return `<span${b}>${i+1}. ${esc(r.player)}</span><span${b}>${r.score}</span>`}).join("")+`</div>`+(rank>5?`<p><small>המקום שלך: ${rank} מתוך ${rows.length}</small></p>`:"")}
 async function lbBoard(){if(!lbOn()){overlay(`<h3>טבלת שיאים</h3><p>הטבלה המשותפת עוד לא מחוברת. בינתיים השיאים נשמרים במכשיר הזה.</p><div class="col"><button class="big" data-act="ok">סגירה</button></div>`,()=>closeOv());return}
   if(!save.player){askName(lbBoard);return}
   overlay(`<h3>טבלת שיאים</h3><p id="lbs">טוען…</p><div class="col"><button class="big" data-act="ok">סגירה</button><button class="small" data-act="name">החלפת שם (${esc(save.player)})</button></div>`,a=>{closeOv();if(a==="name")askName(lbBoard)});
   try{const rows=await lbReq("?select=player,char_id,level,score&order=score.desc&limit=2000");const best={};
-    rows.forEach(r=>{const k=r.player+"|"+r.char_id+"|"+r.level;if(!(k in best))best[k]=r});const tot={};
+    rows.forEach(r=>{const k=r.player+"|"+r.char_id+"|"+r.level;if(!(k in best)||r.score>best[k].score)best[k]=r});const tot={};
     Object.values(best).forEach(r=>tot[r.player]=(tot[r.player]||0)+r.score);
     const top=Object.entries(tot).sort((a,b)=>b[1]-a[1]).slice(0,10),el=document.getElementById("lbs");if(!el)return;
     el.outerHTML=top.length?`<div class="tbl">`+top.map((t,i)=>`<span>${i+1}. ${esc(t[0])}</span><span>${t[1]}</span>`).join("")+`</div>`:`<p>עוד אין שיאים. תהיו הראשונים!</p>`}
