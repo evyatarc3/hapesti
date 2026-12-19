@@ -30,16 +30,21 @@ section{padding:64px 0}
 .btn[disabled]{opacity:.55;cursor:wait}
 
 /* hero */
-.hero{position:relative;min-height:88vh;display:flex;align-items:center;color:#fff;overflow:hidden;padding:80px 0 60px}
+.hero{position:relative;min-height:auto;display:flex;align-items:center;color:#fff;overflow:hidden;padding:80px 0 60px}
 .hero::before{content:"";position:absolute;inset:0;background:url(img/hero.jpg) center/cover;transform:scale(1.04)}
 .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,48,111,.55),rgba(20,48,111,.86) 70%)}
 .hero .wrap{position:relative;z-index:1}
 .logo{font-weight:900;font-size:22px;letter-spacing:.5px;display:inline-flex;align-items:center;gap:8px;background:var(--yellow);color:var(--navy);padding:6px 16px;border-radius:999px;margin-bottom:22px}
-.hero h1{font-size:clamp(36px,7vw,68px);font-weight:900;max-width:820px;text-shadow:0 3px 18px rgba(0,0,0,.35)}
+.hero h1{font-size:clamp(34px,5.2vw,58px);font-weight:900;max-width:820px;text-shadow:0 3px 18px rgba(0,0,0,.35)}
 .hero h1 em{font-style:normal;color:var(--yellow)}
 .hero p.lead{font-size:clamp(18px,2.4vw,23px);max-width:640px;margin:0 0 28px;opacity:.95}
 .hero .ctas{display:flex;gap:14px;flex-wrap:wrap}
 .badges{display:flex;gap:10px;flex-wrap:wrap;margin-top:30px}
+.herogrid{display:grid;grid-template-columns:1.25fr 1fr;gap:40px;align-items:center}
+.demo{position:relative;border-radius:26px;overflow:hidden;border:6px solid #fff;box-shadow:0 20px 50px rgba(0,0,0,.45);aspect-ratio:1;background:#000}
+.demo video{width:100%;height:100%;display:block;object-fit:cover}
+.demotag{position:absolute;bottom:12px;left:12px;background:var(--yellow);color:var(--navy);font-weight:900;font-size:14px;padding:4px 12px;border-radius:999px}
+@media (max-width:860px){.herogrid{grid-template-columns:1fr;gap:26px}.hero .badges{display:none}.hero{padding:56px 0 40px}.demo{max-width:440px;width:100%;margin:0 auto}}
 .badges span{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);padding:6px 14px;border-radius:999px;font-size:15px}
 
 /* steps */
@@ -134,8 +139,9 @@ footer a{color:var(--yellow)}
 <header class="hero">
   <div class="wrap">
     <div class="logo">🔍 חפש׳תי</div>
-    <h1>הופכים את <em>האנשים שלכם</em> לדמויות שמתחבאות בכל הארץ</h1>
-    <p class="lead">שולחים תמונות ושתי תכונות של כל אחד, ואנחנו מציירים אותם ומחביאים אותם בתוך זירות ענקיות ומלאות פרטים: מחנה יהודה, הכותל, חוף תל אביב, עכו ועוד. מקבלים קישור למשחק עם טבלת שיאים, וכולם מתחרים מי מוצא מהר יותר.</p>
+    <div class="herogrid"><div>
+    <h1>משחק "מצא אותי"<br>שבו <em>האנשים שלכם</em> מתחבאים</h1>
+    <p class="lead">כמו ספרי החיפוש הקלאסיים, רק שמי שמתחבא הם החברים, המשפחה או הצוות שלכם. שולחים תמונות, ומקבלים משחק בטלפון עם טבלת שיאים.</p>
     <div class="ctas">
       <a class="btn" href="#order">להזמנת משחק</a>
       <a class="btn ghost" href="#how">איך זה עובד?</a>
@@ -145,6 +151,9 @@ footer a{color:var(--yellow)}
       <span>🏆 טבלת שיאים משותפת</span>
       <span>🎁 מוכן תוך 5 ימי עסקים</span>
     </div>
+    </div>
+    <div class="demo"><video src="img/demo.mp4" poster="img/demo-poster.jpg" autoplay muted loop playsinline preload="auto" aria-label="הדגמה: מחפשים דמות בתוך זירה ומוצאים אותה"></video><span class="demotag">▶ ככה זה נראה</span></div>
+    </div>
   </div>
 </header>
 
@@ -152,7 +161,7 @@ footer a{color:var(--yellow)}
   <div class="wrap">
     <h2>איך זה עובד?</h2>
     <div class="steps">
-      <div class="card step"><div class="n">1</div><h3>ממלאים טופס</h3><p>לכל דמות: 2–4 תמונות (פנים וגוף), שם ושתי תכונות שמזהות אותה. "תמיד עם קפה ביד", "לא מוריד את הכובע של מכבי".</p></div>
+      <div class="card step"><div class="n">1</div><h3>ממלאים טופס</h3><p>לכל דמות: תמונת פנים ותמונת גוף, שם ושתי תכונות שמזהות אותה. "תמיד עם קפה ביד", "לא מוריד את הכובע של מכבי".</p></div>
       <div class="card step"><div class="n">2</div><h3>אנחנו מציירים</h3><p>כל אחד הופך לדמות מצוירת עם התכונות שלו, ומתחבא בכל זירה במקום אחר.</p></div>
       <div class="card step"><div class="n">3</div><h3>מקבלים קישור</h3><p>שולחים לקבוצה בוואטסאפ ומתחילים לחפש. כל משחק נשמר בטבלת השיאים.</p></div>
       <div class="card step"><div class="n">4</div><h3>כולם צוחקים</h3><p>מי מצא את סבתא הכי מהר? מי לא מצליח למצוא את מנהל הצוות? יש על מה לדבר שבוע שלם.</p></div>
@@ -175,7 +184,7 @@ footer a{color:var(--yellow)}
 <section id="scenes">
   <div class="wrap">
     <h2>הזירות</h2>
-    <p>13 זירות מצוירות ענקיות מכל הארץ, מלאות באנשים ובפרטים. אפשר לבחור, ואפשר גם להזמין זירה מותאמת מתמונה שלכם: המשרד, הבית, בית הספר.</p>
+    <p>12 זירות מצוירות ענקיות מכל הארץ, מלאות באנשים ובפרטים. אפשר לבחור, ואפשר גם להזמין זירה מותאמת מתמונה שלכם: המשרד, הבית, בית הספר.</p>
     <div class="gallery" id="gallery"></div>
   </div>
 </section>
@@ -245,7 +254,7 @@ footer a{color:var(--yellow)}
 
       <fieldset>
         <legend>הדמויות</legend>
-        <p class="hint" style="margin-top:0">לכל דמות: תמונה אחת של פנים ברורות (מול המצלמה, תאורה טובה, בלי משקפי שמש) ותמונה אחת של גוף מלא, מהראש עד הרגליים. אפשר להוסיף עוד 1–2 תמונות. ושתי תכונות שמזהות אותו: אחת תופיע בכל זירה כסימן ההיכר, השנייה נותנת לדמות אופי.</p>
+        <p class="hint" style="margin-top:0">לכל דמות: תמונה אחת של פנים ברורות (מול המצלמה, תאורה טובה, בלי משקפי שמש) ותמונה אחת של גוף מלא, מהראש עד הרגליים. אפשר להוסיף עד 2 תמונות נוספות. ושתי תכונות שמזהות אותו: אחת תופיע בכל זירה כסימן ההיכר, השנייה נותנת לדמות אופי.</p>
         <div id="chars"></div>
         <button type="button" class="addchar" id="add">+ הוספת דמות</button>
       </fieldset>
@@ -299,15 +308,15 @@ footer a{color:var(--yellow)}
 const SB_URL = "https://mopbpvladinvzeoadwwe.supabase.co";
 const SB_KEY = "sb_publishable_AG1QSA2jnMexLNXfHPTIUA_Js0sH1RH";
 const BUCKET = "hapesti-orders";
-const SCENES = ["שוק מחנה יהודה","שער יפו","רחבת הכותל","גן סאקר","הדסה עין כרם","חוף הים בתל אביב","נמל יפו","הגנים בחיפה","עכו העתיקה","חוף הכנרת","ים המלח","מכתש רמון","המרינה באילת"];
+const SCENES = [[1,"שוק מחנה יהודה"],[2,"שער יפו"],[3,"רחבת הכותל"],[4,"גן סאקר"],[6,"חוף הים בתל אביב"],[7,"נמל יפו"],[8,"הגנים בחיפה"],[9,"עכו העתיקה"],[10,"הכנרת"],[11,"ים המלח"],[12,"מכתש רמון"],[13,"המרינה באילת"]];
 const MAX_CHARS = 60;
 const $ = (id) => document.getElementById(id);
 $("yr").textContent = new Date().getFullYear();
 
 // gallery + scene checks
-SCENES.forEach((name, i) => {
+SCENES.forEach(([img, name]) => {
   const fig = document.createElement("figure");
-  fig.innerHTML = `<img loading="lazy" src="../img/t${i + 1}.jpg" alt=""><figcaption></figcaption>`;
+  fig.innerHTML = `<img loading="lazy" src="../img/t${img}.jpg" alt=""><figcaption></figcaption>`;
   fig.querySelector("img").alt = name; fig.querySelector("figcaption").textContent = name;
   $("gallery").appendChild(fig);
   const l = document.createElement("label");
