@@ -1,7 +1,7 @@
-const V="hapesti-v16";
+const V="hapesti-v17";
 const CH=["aviya","matan","yosh","sabag","tal","osh","evyatar","yuda","roi","galosh","aviya2","yossi","eliana"];
 const A=["./","index.html","manifest.webmanifest","img/icon-192.png","img/icon-512.png",
- ...Array.from({length:14},(_,i)=>i+1).flatMap(i=>[`img/s${i}.jpg`,`img/t${i}.jpg`]),
+ ...Array.from({length:22},(_,i)=>i+1).flatMap(i=>[`img/s${i}.jpg`,`img/t${i}.jpg`]),
  ...CH.flatMap(c=>[1,2,3,4].map(i=>`img/${c}${i}.png`))];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(A)).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
