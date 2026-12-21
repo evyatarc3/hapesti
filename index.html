@@ -156,7 +156,6 @@ p.ok{color:var(--green);font-weight:900}
 @keyframes starin{0%{transform:scale(0) rotate(-90deg)}70%{transform:scale(1.3)}100%{transform:scale(1)}}
 .tban{font:inherit;font-weight:800;font-size:16px;color:var(--navy);background:var(--yellow);border:3px solid var(--navy);border-radius:16px;padding:8px 14px;display:flex;flex-direction:column;align-items:center;cursor:pointer;line-height:1.3}
 .tban small{font-weight:600;font-size:13px;opacity:.8}.tban[hidden]{display:none}
-.promo{display:block;margin-top:14px;font-size:14px;font-weight:700;color:var(--navy);text-decoration:none;background:#fff6e3;border:2px dashed var(--navy);border-radius:14px;padding:8px 12px;text-align:center;line-height:1.4}
 .ovx{position:absolute;top:8px;inset-inline-end:8px;width:36px;height:36px;border-radius:50%;border:2px solid var(--navy);background:#fff;color:var(--navy);font:inherit;font-size:18px;font-weight:900;cursor:pointer;line-height:1;z-index:2}
 #panel{position:relative}
 .tstrip{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 12px 8px;padding:8px 12px;background:var(--yellow);border:3px solid var(--navy);border-radius:14px;font-weight:800;color:var(--navy)}
@@ -427,8 +426,7 @@ function finish(){const id=G.L.id,kk=CH.id+":"+id,sc=G.score,st=starsFor(G.rand?
    <div class="tbl"><span>זמן כולל</span><span>${fmt(G.time)}</span><span>טעויות</span><span>${G.misses}</span><span>רמזים</span><span>${G.hints}</span></div>
    ${tid?`<button class="tban" data-act="tour">🏁 נספר בטורניר "${esc(tname)}"<small>לטבלת הטורניר</small></button>`:""}<div id="lbBox"></div>
    <div class="col">${last?"":`<button class="big" data-act="next">לשלב הבא ◀</button>`}
-   <div class="row"><button class="small" data-act="again">שוב</button><button class="small" data-act="levels">כל השלבים</button></div></div>
-   <a class="promo" href="https://chapesti.co.il/?utm_source=game&amp;utm_medium=endscreen&amp;utm_campaign=hapesti" target="_blank" rel="noopener">🎁 רוצים משחק כזה עם האנשים שלכם? chapesti.co.il</a>`,
+   <div class="row"><button class="small" data-act="again">שוב</button><button class="small" data-act="levels">כל השלבים</button></div></div>`,
    a=>{closeOv();if(a==="tour"){G=null;renderLevels();show("levels");tView(tid);return}const nT=tid&&TOURN.find(t=>t.id===tid&&tState(t)==="live");
      if(a==="next"){const nx=LEVELS[ix+1].id;startLevel(nx,nT&&tFits(nT,nx,CH.id)?tid:null)}else if(a==="again")startLevel(id,nT?tid:null);else{G=null;renderLevels();show("levels")}});lbP.catch(()=>{})}
 
