@@ -3,7 +3,7 @@ const CH=["aviya","matan","yosh","sabag","tal","osh","evyatar","yuda","roi","gal
 const A=["./","index.html","manifest.webmanifest","img/icon-192.png","img/icon-512.png",
  ...Array.from({length:22},(_,i)=>i+1).flatMap(i=>[`img/s${i}.jpg`,`img/t${i}.jpg`]),
  ...CH.flatMap(c=>[1,2,3,4].map(i=>`img/${c}${i}.png`))];
-self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(A)).then(()=>self.skipWaiting()))});
+self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(async c=>{for(const u of A)if(!/\.(jpg|png)$/.test(u)||!(await c.match(u)))await c.add(new Request(u,/\.(jpg|png)$/.test(u)?{}:{cache:"no-cache"}))}).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener("fetch",e=>{const u=new URL(e.request.url);if(e.request.method!=="GET"||u.origin!==location.origin)return;
  const fresh=e.request.mode==="navigate"||/\.(html|js|webmanifest)$/.test(u.pathname)||u.pathname.endsWith("/");
